@@ -265,9 +265,11 @@ const EVENT_REGISTRY: Record<string, LifecycleEntry> = {
     tone: "neutral",
   },
   SA: {
-    title: "Status adjusted",
-    significance: "step",
-    detail: "USCIS adjusted the case status, often around an approval. Rely on the visible status and any notice as the real evidence.",
+    title: "Approved",
+    significance: "milestone",
+    stage: "decision",
+    tag: "approved",
+    detail: "USCIS's approval step (code SA). On work permit, travel document and green card cases it appears with the approval, and the card order (LDA) follows within days. The approval notice in the mail is the proof.",
     tone: "good",
   },
   H008: {
@@ -285,6 +287,14 @@ const EVENT_REGISTRY: Record<string, LifecycleEntry> = {
     tag: "denied",
     detail: "A termination/denial code. The paper notice is the source of truth for the reason and any next step.",
     tone: "bad",
+  },
+  LDA: {
+    title: "Card ordered",
+    significance: "milestone",
+    stage: "card",
+    tag: "card_produced",
+    detail: "USCIS ordered the card. It usually follows an approval by a few days. The approval notice in the mail is the real evidence.",
+    tone: "good",
   },
   LEE: {
     title: "Card picked up by USPS",

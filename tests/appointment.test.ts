@@ -96,7 +96,7 @@ describe("lifecycle registry", () => {
 
   it("resolves known event codes and degrades for unknown ones", () => {
     expect(lookupEvent("IAF")?.title).toBe("Application filed");
-    expect(lookupEvent("sa")?.title).toBe("Status adjusted");
+    expect(lookupEvent("sa")?.title).toBe("Approved");
     expect(lookupEvent("ZZZ")).toBeNull();
   });
 });

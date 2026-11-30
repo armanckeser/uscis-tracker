@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ageInDays, formatSmartDay } from "../../lib/format";
 import type { CaseFact, NoticeDetail, PersonRecord, RefreshSummary, CaseRecord } from "../../lib/types";
 import type { ShowToast } from "../../hooks/useToast";
 import { PlaceInLine } from "../prediction/PlaceInLine";
@@ -10,6 +11,13 @@ import { GetCasesGuide } from "./GetCasesGuide";
 
 /** The green card case reads first; its companions follow. */
 const formRank = (form: string | null) => (/485/.test(form ?? "") ? 0 : 1);
+
+/** The oldest read among a person's cases, when it is a week or more old: their cases may have moved unseen. */
+export function staleSince(cases: Pick<CaseRecord, "lastCheckedAt">[], now = Date.now()): { day: string; days: number } | null {
+  const oldest = cases.map((c) => c.lastCheckedAt).filter((at): at is string => Boolean(at)).sort()[0];
+  const days = ageInDays(oldest, now);
+  return oldest && days !== null && days >= 7 ? { day: oldest, days } : null;
+}
 
 // A person: their name, their place in line, one status card per case, then a
 // single combined history. Entries their cases share appear once.
@@ -44,6 +52,7 @@ export function PersonSection({
   onOpenConnection: () => void;
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
+  const stale = staleSince(cases);
 
   return (
     <section className="person" aria-label={`${person.name}`}>
@@ -58,6 +67,11 @@ export function PersonSection({
           />
         )}
       </header>
+      {stale && (
+        <p className="callout stale-note" role="status">
+          Not refreshed since {formatSmartDay(stale.day)}
+        </p>
+      )}
 
       {/* With no cases, getting them in is the one thing to do, so it leads. */}
       {cases.length === 0 && (

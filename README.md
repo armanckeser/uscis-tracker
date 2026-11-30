@@ -27,6 +27,22 @@
 
 If it helps you, a star helps other people find it, and [armanckeser.com/subscribe](https://armanckeser.com/subscribe) has ways to hear about new releases.
 
+## Is this safe?
+
+You sign in to myUSCIS yourself, in your own browser. The tracker never sees your password or the one-time code, and nobody logs in for you.
+
+When you tap the refresh bookmark on your signed-in myUSCIS tab, the bookmark reads the same case data that page already loads (`my.uscis.gov/account/case-service/api/cases`) and hands the data to the tracker. The bookmark runs only when you tap the bookmark. The bookmark code is in [src/lib/bookmarklet.ts](src/lib/bookmarklet.ts).
+
+In the browser version, the cases travel in the part of the address after `#`, which browsers never send to a server, and stay in that browser's own storage. The page can reach only itself and the public visa bulletin dataset. When you self-host, the cases go to your own server and nowhere else.
+
+The bookmark also saves your receipt numbers in my.uscis.gov's storage on that device, so the next tap knows which cases to read.
+
+### Questions people ask
+
+- **Is this allowed?** The myUSCIS terms discourage third-party software in your account. The bookmark reads what your own signed-in page already shows, once per tap, with no stored login and no schedule. Whether that is acceptable is your call.
+- **Does the tracker work for MSC, SRC, EAC, LIN or WAC receipts?** The bookmark reads every case your myUSCIS account lists, so paper-filed cases appear once you add them to your account. USCIS usually returns fewer events for paper-filed cases than for online (IOE) filings, so you will see fewer silent updates.
+- **Who sees my data?** Only you, in the browser version. The author runs no server that receives case data.
+
 <details>
 <summary>Self-host it (push notifications, one shared tracker)</summary>
 

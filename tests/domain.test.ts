@@ -84,7 +84,7 @@ describe("USCIS domain logic", () => {
     };
     const changes = buildChanges(baseline, next, "2026-02-01T15:00:00.000Z");
     expect(changes.some((change) => change.changeType === "status" && change.severity === "success")).toBe(true);
-    expect(changes.some((change) => change.changeType === "event" && change.label.includes("Status adjusted"))).toBe(true);
+    expect(changes.some((change) => change.changeType === "event" && change.label.includes("Approved"))).toBe(true);
   });
 
   it("explains_iaf_event_code_when_uscis_returns_internal_activity", () => {

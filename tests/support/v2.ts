@@ -55,7 +55,7 @@ export function caseSummary(
   const id = rest.id ?? changes[0]?.caseId ?? "case-1";
   const timeline = normalizeTimeline(changes, facts);
   const formType = rest.formType ?? "I-485";
-  const stage = deriveStage({ formType, closed: false }, timeline, facts, { today: "2026-09-29" });
+  const stage = deriveStage({ formType, closed: rest.closed ?? false }, timeline, facts, { today: "2026-09-29" });
   return {
     id,
     receiptNumber: "IOE1234567801",

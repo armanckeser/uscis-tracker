@@ -6,6 +6,7 @@
 // is none does a case read as its stage.
 
 import type { Stage } from "../../shared/lifecycle";
+import { formatSmartDay } from "./format";
 import type { CaseSummary, TimelineEntry } from "./types";
 
 const FORM_LABELS: Record<string, string> = {
@@ -67,20 +68,20 @@ export function toneForTag(tag: string | undefined): StatusTone {
  * reads first. Keyed by tag, so a new event code only needs a registry entry.
  */
 const MEANING_BY_TAG: Record<string, string> = {
-  filed: "USCIS has your application. The next step is biometrics, if required, or officer review.",
-  biometrics: "USCIS has scheduled your fingerprints and photo. Go to the appointment.",
-  review: "An officer has your file. Nothing for you to do unless USCIS writes to you.",
-  transferred: "USCIS moved your file to another office. That is routine and not a decision.",
-  interview: "USCIS wants to talk to you before it decides. Go to the interview.",
-  rfe: "USCIS needs more evidence before it can decide. Respond by the deadline on the notice.",
-  rfe_response: "USCIS received your reply and will continue its review.",
-  noid: "USCIS intends to deny unless you respond. The deadline is on the notice.",
-  approved: "USCIS approved the case. The card is next.",
-  denied: "USCIS denied the case. The notice explains why and what you can do.",
-  card_produced: "USCIS is printing your card.",
-  card_mailed: "USCIS mailed your card.",
-  card_picked_up: "The post office has your card.",
-  card_delivered: "Your card was delivered.",
+  filed: "Next: biometrics or review.",
+  biometrics: "Go to the appointment.",
+  review: "Nothing to do unless USCIS writes.",
+  transferred: "Moved to another office. Routine.",
+  interview: "Go to the interview.",
+  rfe: "Send evidence by the notice's deadline.",
+  rfe_response: "USCIS got your reply.",
+  noid: "Respond by the notice's deadline.",
+  approved: "Card is next.",
+  denied: "The notice explains why and what you can do.",
+  card_produced: "Card is being printed.",
+  card_mailed: "Card is in the mail.",
+  card_picked_up: "USPS has your card.",
+  card_delivered: "Card delivered.",
 };
 
 /** Status strings USCIS words as a sentence, mapped to the same title and tag the event registry uses. */
@@ -110,8 +111,26 @@ export function presentEntry(entry: TimelineEntry): PresentedEntry {
 
 export type CaseStatusView = { title: string; meaning: string; tone: StatusTone };
 
-/** What the case status card leads with. The newest real USCIS movement wins. */
+const CARD_TAGS = new Set(["card_produced", "card_mailed", "card_picked_up", "card_delivered"]);
+
+/** A closed case leads with its outcome, not with whichever internal code arrived last. */
+function closedStatus(caseRecord: Pick<CaseSummary, "stage" | "timeline">): CaseStatusView {
+  const uscis = caseRecord.timeline.filter((entry) => entry.source === "uscis");
+  if (caseRecord.stage.outcome === "denied") return { title: "Denied", meaning: MEANING_BY_TAG.denied, tone: "bad" };
+  if (caseRecord.stage.outcome === "approved") {
+    const card = uscis.find((entry) => entry.tag && CARD_TAGS.has(entry.tag));
+    return {
+      title: uscis.some((entry) => entry.tag === "approved") ? "Approved" : "Likely approved",
+      meaning: card ? `${card.title} ${formatSmartDay(card.occurredOn)}.` : MEANING_BY_TAG.approved,
+      tone: "good",
+    };
+  }
+  return { title: "Case closed", meaning: "The notice in the mail says the outcome.", tone: "waiting" };
+}
+
+/** What the case status card leads with. A closed case leads with its outcome; otherwise the newest real USCIS movement wins. */
 export function currentStatus(caseRecord: Pick<CaseSummary, "stage" | "timeline">): CaseStatusView {
+  if (caseRecord.stage.stage === "closed") return closedStatus(caseRecord);
   const latest = caseRecord.timeline.find(
     (entry) => entry.source === "uscis" && entry.significance !== "quiet" && entry.kind !== "submission",
   );

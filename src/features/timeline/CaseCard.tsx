@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowUpRight, Check, Database, Info, Loader2, Trash2 } from "lucide-react";
 import { easternDate } from "../../../shared/dates";
 import { formatSmartDay, formatTimeEt, plural } from "../../lib/format";
+import { remainingSteps } from "../../lib/steps";
 import { uscisCaseApiUrl } from "../../lib/uscis";
 import { STAGE_ORDER, currentStatus, formLabel, latestAppointment } from "../../lib/uscisCopy";
 import type { CaseFact, CaseRecord, PersonRecord, RefreshSummary } from "../../lib/types";
@@ -126,11 +127,12 @@ export function CaseCard({
   const { expectation, stage } = caseRecord;
   const visaBlocked = stage.waitingOn === "visa_availability";
   const basis = basisText(caseRecord);
+  const ahead = remainingSteps(caseRecord);
   const lastMovementDay = caseRecord.lastChangedAt ? easternDate(caseRecord.lastChangedAt) : null;
   const hasSnapshot = Boolean(caseRecord.latestSnapshotId);
   // The callout already asks whether the appointment happened; do not ask twice.
   const noteText = stage.note
-    ?.split(/(?<=.)s+/)
+    ?.split(/(?<=\.)\s+/)
     .filter((sentence) => !/Record whether/.test(sentence))
     .join(" ");
 
@@ -186,8 +188,14 @@ export function CaseCard({
         )}
       </dl>
       {basisOpen && basis && <p className="basis label muted">{basis}.</p>}
-      {visaBlocked && <p className="waiting-visa">Waiting on visa availability. See your place in line above.</p>}
+      {visaBlocked && <p className="waiting-visa">Waiting on your visa date.</p>}
       {noteText && <p className="label muted case-note">{noteText}</p>}
+
+      {ahead.length > 0 && (
+        <p className="next-steps">
+          <span className="label muted">Next</span> {ahead.map((step) => step.label).join(" › ")}
+        </p>
+      )}
 
       <details className="disclosure case-details">
         <summary>Case details</summary>

@@ -57,7 +57,7 @@ describe("TimelineView", () => {
 
     expect(html).toContain("I-485 · Adjustment of status");
     expect(html).toContain("Actively reviewing");
-    expect(html).toContain("An officer has your file");
+    expect(html).toContain("Nothing to do unless USCIS writes.");
     expect(html).toContain("Stage 3 of 7");
   });
 
@@ -140,5 +140,20 @@ describe("TimelineView", () => {
     expect(html).toContain("IOE9912345777");
     expect(html).toContain("Whose is it?");
     expect(html).toContain("Don&#x27;t track it");
+  });
+});
+
+describe("case note", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("drops_the_record_whether_sentence_without_mangling_words", () => {
+    const html = render();
+
+    expect(html).not.toContain("biometric  appointment");
+    expect(html).not.toContain("Record whether");
   });
 });
