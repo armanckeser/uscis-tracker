@@ -72,7 +72,16 @@ export function TimelineView({
               ? "Each USCIS account holder gets their own timeline. Add the first person; their cases come in from USCIS next. It all stays in this browser: nothing is uploaded."
               : "Each USCIS account holder gets their own timeline. Add the first person; their cases come in from USCIS next."
           }
-          action={<AddPersonInline busy={busy === "add-person"} showToast={showToast} onAdd={addNewPerson} defaultOpen />}
+          action={
+            <>
+              <AddPersonInline busy={busy === "add-person"} showToast={showToast} onAdd={addNewPerson} defaultOpen />
+              {LOCAL_MODE && (
+                <a className="text-button" href="?sample">
+                  Look around a sample household first
+                </a>
+              )}
+            </>
+          }
         />
       )}
 

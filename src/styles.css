@@ -2127,3 +2127,11 @@ details[open] > :not(summary) {
   font-size: 14px;
 }
 
+
+.sample-banner {
+  margin-bottom: var(--space-4);
+}
+
+.star-note {
+  margin-top: var(--space-6);
+}

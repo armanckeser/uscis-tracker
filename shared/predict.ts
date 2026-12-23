@@ -99,7 +99,9 @@ const ETA_WINDOW = 24;
 
 const CATEGORY_ALIASES: Record<string, string[]> = {
   EW: ["EW", "EB3W", "OW", "EB3_OTHER_WORKERS"],
-  EB5: ["EB5", "EB5_UNRESERVED", "EB5_NON_RESERVED"],
+  // First match wins. The dataset files every unreserved row since May 2022 under _I5_R5; plain
+  // EB5_UNRESERVED holds May 2022 alone, when the bulletin split the row in two.
+  EB5: ["EB5", "EB5_UNRESERVED_I5_R5", "EB5_UNRESERVED", "EB5_NON_RESERVED"],
 };
 
 export function categoryCandidates(category: string): string[] {

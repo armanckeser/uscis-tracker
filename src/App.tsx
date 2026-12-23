@@ -12,6 +12,9 @@ import { Toast } from "./components/Toast";
 import { LoadingState } from "./components/LoadingState";
 import { RawSnapshotModal } from "./components/RawSnapshotModal";
 import { SiteNote } from "./components/SiteNote";
+import { SampleBanner } from "./components/SampleBanner";
+import { StarNote } from "./components/StarNote";
+import { LOCAL_MODE, SAMPLE_MODE } from "./lib/mode";
 import { TimelineView } from "./features/timeline/TimelineView";
 import { ConnectionView } from "./features/connection/ConnectionView";
 
@@ -33,6 +36,7 @@ function App() {
       <TopBar route={route} navigate={navigate} lastCheckedAt={checkedAt} onOpenFreshness={() => setFreshnessOpen(true)} />
 
       <main className="main">
+        {SAMPLE_MODE && <SampleBanner />}
         {loading && !summary ? (
           <LoadingState />
         ) : summary ? (
@@ -59,6 +63,7 @@ function App() {
         ) : (
           <LoadingState />
         )}
+        {LOCAL_MODE && !SAMPLE_MODE && summary && <StarNote cases={summary.cases} />}
         <SiteNote />
       </main>
 

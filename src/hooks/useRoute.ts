@@ -33,7 +33,7 @@ export function useRoute() {
   function navigate(target: RouteId) {
     const path = routeHref(target);
     if (window.location.pathname === path) return;
-    window.history.pushState({}, "", path);
+    window.history.pushState({}, "", path + window.location.search);
     setRoute(target);
     window.scrollTo({ top: 0, behavior: "auto" });
   }

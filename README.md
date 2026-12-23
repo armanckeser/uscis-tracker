@@ -2,7 +2,7 @@
 
 **Know what moved on your green card case, and when your date comes up.**
 
-**[Open the tracker](https://armanckeser.github.io/uscis-tracker/)** in your browser. Nothing to install, nothing uploaded.
+**[Open the tracker](https://armanckeser.github.io/uscis-tracker/)** in your browser. Nothing to install, nothing uploaded. No case yet? [Look around a sample household](https://armanckeser.github.io/uscis-tracker/?sample).
 
 <p align="center">
   <img src="img/hero.gif" alt="Four changes since you last looked: Alex's work permit card was mailed and picked up by USPS, and the I-485 got a silent update. Below, Alex's place in line: about 4–6 months to go, most likely April 2027." width="360" />

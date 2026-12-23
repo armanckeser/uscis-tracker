@@ -8,6 +8,9 @@
  */
 export const LOCAL_MODE = import.meta.env.VITE_BACKEND === "local";
 
+/** The browser-only build showing the made-up household (src/lib/sample.ts) instead of the visitor's own cases. */
+export const SAMPLE_MODE = LOCAL_MODE && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sample");
+
 /** The path the app is served under, ending in "/". "/" self-hosted, "/uscis-tracker/" on GitHub Pages. */
 export const BASE_PATH = import.meta.env.BASE_URL || "/";
 

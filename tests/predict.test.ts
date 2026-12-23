@@ -49,6 +49,13 @@ describe("predictForPerson", () => {
     expect(p.sinceLastBulletin.finalAction?.direction).toBe("became_current");
   });
 
+  it("reads EB-5 from the row the bulletin still publishes, not the one-off May 2022 row", () => {
+    const now = build(climb("2016-01-01", 15, 30), { category: "EB5_UNRESERVED_I5_R5", country: "CN" });
+    const may2022: BulletinRow = { bulletin: "2022-05", chart: "final_action", kind: "employment", category: "EB5_UNRESERVED", country: "CN", status: "current", date: null };
+    const p = predictForPerson(profile({ category: "EB5", chargeability: "CN" }), { ...now, rows: [may2022, ...now.rows] }, TODAY);
+    expect(p).toMatchObject({ latestBulletin: "2026-10", isCurrent: false });
+  });
+
   it("projects a month range for a date behind a steady advance", () => {
     // Cutoff 2019-01-01 -> +30 days a month for 30 months; PD is ~330 days ahead.
     const fad = climb("2018-01-01", 30, 30);

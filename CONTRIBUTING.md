@@ -86,7 +86,7 @@ It is also in the app stores of Cosmos, Umbrel, CasaOS, Runtipi, Unraid and Port
 Put it behind HTTPS: the refresh bookmark posts from `my.uscis.gov`, and browsers only allow that to a
 secure origin. Set `AUTH_PASSWORD` unless only your own devices can reach the server.
 
-**Try it with demo data:** with the stack running, `node scripts/seed-demo.mjs http://localhost:8080`
+**Try it with demo data:** with the stack running, `npx tsx scripts/seed-demo.ts http://localhost:8080`
 adds a fictional household (the one in the screenshots).
 
 | Variable | Default | |
