@@ -31,11 +31,11 @@ describe("NewSincePanel", () => {
   it("lists_an_unread_change_with_who_and_when_we_found_it", () => {
     const html = render([caseSummary([silent("2026-07-10T18:22:00.000Z", { ...unread, firstSeenAt: "2026-07-26T11:00:00.000Z" })])]);
 
-    expect(html).toContain("1 change since you last looked");
+    expect(html).toContain("1 new change");
     expect(html).toContain("Silent update");
     expect(html).toContain("Alex · I-485");
     expect(html).toContain("found 1h ago");
-    expect(html).toContain("Acknowledge");
+    expect(html).toContain("Mark as read");
   });
 
   it("orders_by_when_we_found_out_not_when_uscis_acted", () => {

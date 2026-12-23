@@ -62,7 +62,7 @@ export function ImportPanel({
       <details>
         <summary>
           <span>Manual import</span>
-          <small>Paste a USCIS response to store and diff it</small>
+          <small>Paste a USCIS response yourself</small>
         </summary>
         <form className="import-form" onSubmit={handleImport}>
           <label>

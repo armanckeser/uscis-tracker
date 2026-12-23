@@ -32,7 +32,7 @@ export function NewSincePanel({
 
   if (unread.length === 0) return null;
 
-  async function handleAcknowledge() {
+  async function handleMarkRead() {
     setBusy(true);
     try {
       await acknowledgeChanges();
@@ -44,21 +44,26 @@ export function NewSincePanel({
     }
   }
 
-  const shown = unread.slice(0, VISIBLE);
+  const shown = unread.slice(0, VISIBLE).map((item) => ({ ...item, found: relativeFromNow(item.entry.entries.at(-1)?.firstSeenAt) }));
+  // One refresh usually finds them all, so one line says when.
+  const together = shown.every((item) => item.found === shown[0].found);
   return (
     <section className="new-since" aria-label="New since you last looked">
       <header className="new-since-head">
-        <h2>
-          {unread.length} {unread.length === 1 ? "change" : "changes"} since you last looked
-        </h2>
-        <button className="text-button" type="button" onClick={() => void handleAcknowledge()} disabled={busy}>
+        <div>
+          <h2>
+            {unread.length} new {unread.length === 1 ? "change" : "changes"}
+          </h2>
+          {together && <p className="label muted">found {shown[0].found}</p>}
+        </div>
+        <button className="text-button" type="button" onClick={() => void handleMarkRead()} disabled={busy}>
           {busy && <Loader2 className="spin" size={14} />}
-          Acknowledge
+          Mark as read
         </button>
       </header>
 
       <ol className="new-since-list">
-        {shown.map(({ entry, caseRecord }) => (
+        {shown.map(({ entry, caseRecord, found }) => (
           <li key={entry.id}>
             <span>
               <strong>{presentEntry(entry).title}</strong>
@@ -67,7 +72,7 @@ export function NewSincePanel({
                 · {caseRecord.personName} · {formCode(caseRecord.formType)}
               </span>
             </span>
-            <span className="muted">found {relativeFromNow(entry.entries[entry.entries.length - 1]?.firstSeenAt)}</span>
+            {!together && <span className="label muted">found {found}</span>}
           </li>
         ))}
       </ol>

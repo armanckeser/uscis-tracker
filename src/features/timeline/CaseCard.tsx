@@ -5,7 +5,7 @@ import { formatSmartDay, formatTimeEt, plural } from "../../lib/format";
 import { remainingSteps } from "../../lib/steps";
 import { uscisCaseApiUrl } from "../../lib/uscis";
 import { STAGE_ORDER, currentStatus, formLabel, latestAppointment } from "../../lib/uscisCopy";
-import type { CaseFact, CaseRecord, PersonRecord, RefreshSummary } from "../../lib/types";
+import type { CaseFact, CaseRecord, RefreshSummary } from "../../lib/types";
 import type { ShowToast } from "../../hooks/useToast";
 import { AppointmentOutcome } from "./AppointmentOutcome";
 import { StageBar } from "./StageBar";
@@ -27,7 +27,7 @@ function daysAgo(days: number | null): string | null {
   return days === 0 ? "today" : `${plural(days, "day")} ago`;
 }
 
-/** The lime-soft callout: what the person has to do or has just done. */
+/** What the person has to do, or has just done. Lime only while it is still theirs to do. */
 function NextStep({
   caseRecord,
   facts,
@@ -54,7 +54,7 @@ function NextStep({
     // An open question always shows; an answered one only while it is recent.
     if (!past || !fact || recent) {
       return (
-        <div className="callout">
+        <div className={past ? "callout" : "callout callout-todo"}>
           <p>
             <strong>{kind}</strong>
             <span> · {formatSmartDay(day)}</span>
@@ -85,7 +85,7 @@ function NextStep({
 
   if (stage.waitingOn === "you" && stage.nextStep) {
     return (
-      <div className="callout">
+      <div className="callout callout-todo">
         <p>{stage.nextStep.label}</p>
       </div>
     );
@@ -105,7 +105,6 @@ function basisText(caseRecord: CaseRecord): string | null {
 
 export function CaseCard({
   caseRecord,
-  person,
   facts,
   busy,
   showToast,
@@ -114,7 +113,6 @@ export function CaseCard({
   onDelete,
 }: {
   caseRecord: CaseRecord;
-  person: PersonRecord;
   facts: CaseFact[];
   busy: string | null;
   showToast: ShowToast;
@@ -130,18 +128,16 @@ export function CaseCard({
   const ahead = remainingSteps(caseRecord);
   const lastMovementDay = caseRecord.lastChangedAt ? easternDate(caseRecord.lastChangedAt) : null;
   const hasSnapshot = Boolean(caseRecord.latestSnapshotId);
-  // The callout already asks whether the appointment happened; do not ask twice.
-  const noteText = stage.note
-    ?.split(/(?<=\.)\s+/)
-    .filter((sentence) => !/Record whether/.test(sentence))
-    .join(" ");
 
   return (
     <article className="card case-card" aria-label={`${caseRecord.formType ?? "Case"} status`}>
       <p className="case-form muted">{formLabel(caseRecord.formType)}</p>
       <h3 className={`t-display status status-${status.tone}`}>{status.title}</h3>
-      <StageBar stage={stage.stage} />
       <p className="case-meaning">{status.meaning}</p>
+      <div className="case-path">
+        <StageBar stage={stage.stage} />
+        {ahead.length > 0 && <p className="label muted">Next: {ahead.map((step) => step.label).join(" › ")}</p>}
+      </div>
 
       <NextStep caseRecord={caseRecord} facts={facts} refresh={refresh} showToast={showToast} />
 
@@ -151,7 +147,7 @@ export function CaseCard({
             <dt>Filed</dt>
             <dd>
               {formatSmartDay(expectation.filedOn)}
-              {expectation.timeSinceFiledDays !== null && <span className="muted"> · {daysAgo(expectation.timeSinceFiledDays)}</span>}
+              {expectation.timeSinceFiledDays !== null && <span className="fact-note">{daysAgo(expectation.timeSinceFiledDays)}</span>}
             </dd>
           </div>
         )}
@@ -160,7 +156,7 @@ export function CaseCard({
             <dt>Last movement</dt>
             <dd>
               {formatSmartDay(lastMovementDay)}
-              {expectation.timeSinceLastMovementDays !== null && <span className="muted"> · {daysAgo(expectation.timeSinceLastMovementDays)}</span>}
+              {expectation.timeSinceLastMovementDays !== null && <span className="fact-note">{daysAgo(expectation.timeSinceLastMovementDays)}</span>}
             </dd>
           </div>
         )}
@@ -182,27 +178,24 @@ export function CaseCard({
             </dt>
             <dd>
               {windowLabel(expectation.window.from, expectation.window.to)}
-              {expectation.pastWindow && <span className="muted"> · past the usual range</span>}
+              {expectation.pastWindow && <span className="fact-note">past the usual range</span>}
             </dd>
+          </div>
+        )}
+        {visaBlocked && (
+          <div>
+            <dt>Expected decision</dt>
+            <dd>After your date is current</dd>
           </div>
         )}
       </dl>
       {basisOpen && basis && <p className="basis label muted">{basis}.</p>}
-      {visaBlocked && <p className="waiting-visa">Waiting on your visa date.</p>}
-      {noteText && <p className="label muted case-note">{noteText}</p>}
-
-      {ahead.length > 0 && (
-        <p className="next-steps">
-          <span className="label muted">Next</span> {ahead.map((step) => step.label).join(" › ")}
-        </p>
-      )}
 
       <details className="disclosure case-details">
         <summary>Case details</summary>
         <div className="disclosure-body">
           <p className="muted">
             Receipt <span className="mono">{caseRecord.receiptNumber}</span>
-            {person.name ? ` · ${person.name}` : ""}
           </p>
           <div className="button-row">
             <a className="button button-ghost" href={uscisCaseApiUrl(caseRecord.receiptNumber)} target="_blank" rel="noreferrer">

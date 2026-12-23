@@ -379,14 +379,19 @@ describe("storeHandoff", () => {
 describe("routes under a base path", () => {
   it("resolves_and_builds_paths_wherever_the_app_is_served", () => {
     // GitHub Pages serves a project site under /<repo>/, not at the root.
-    expect(routeFromPath("/uscis-tracker/", "/uscis-tracker/")).toBe("home");
-    expect(routeFromPath("/uscis-tracker/connection", "/uscis-tracker/")).toBe("connection");
-    expect(routeFromPath("/uscis-tracker/connection/", "/uscis-tracker/")).toBe("connection");
-    expect(routeHref("connection", "/uscis-tracker/")).toBe("/uscis-tracker/connection");
+    expect(routeFromPath("/uscis-tracker/", "/uscis-tracker/")).toEqual({ id: "home", slug: "" });
+    expect(routeFromPath("/uscis-tracker/connection", "/uscis-tracker/")).toEqual({ id: "connection", slug: "" });
+    expect(routeFromPath("/uscis-tracker/connection/", "/uscis-tracker/")).toEqual({ id: "connection", slug: "" });
+    expect(routeHref("connection", "", "/uscis-tracker/")).toBe("/uscis-tracker/connection");
 
-    expect(routeFromPath("/", "/")).toBe("home");
-    expect(routeFromPath("/connection", "/")).toBe("connection");
-    expect(routeFromPath("/nowhere", "/")).toBe("home");
-    expect(routeHref("home", "/")).toBe("/");
+    expect(routeFromPath("/", "/")).toEqual({ id: "home", slug: "" });
+    expect(routeFromPath("/connection", "/")).toEqual({ id: "connection", slug: "" });
+    expect(routeFromPath("/nowhere", "/")).toEqual({ id: "home", slug: "" });
+    expect(routeHref("home", "", "/")).toBe("/");
+
+    // Every bulletin page is its own address, so it can be shared and found.
+    expect(routeFromPath("/uscis-tracker/bulletin/eb-2-china/", "/uscis-tracker/")).toEqual({ id: "bulletin", slug: "eb-2-china" });
+    expect(routeFromPath("/bulletin", "/")).toEqual({ id: "bulletin", slug: "" });
+    expect(routeHref("bulletin", "eb-2-china", "/uscis-tracker/")).toBe("/uscis-tracker/bulletin/eb-2-china/");
   });
 });

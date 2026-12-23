@@ -88,7 +88,7 @@ describe("TimelineView", () => {
   it("shows_a_designed_setup_card_when_the_person_has_no_priority_date", () => {
     const html = render();
 
-    expect(html).toContain("Add priority date to see predictions");
+    expect(html).toMatch(/Add a category, country and priority date to see predictions/);
   });
 
   it("offers_an_add_person_action_and_the_status_facts", () => {
@@ -130,6 +130,16 @@ describe("TimelineView", () => {
     expect(html).not.toContain("Bring in Sam");
     // Alex has cases, so typing one in stays available on his header.
     expect(html).toContain("Add a case for Alex");
+  });
+
+  it("opens_on_what_the_app_does_and_one_field", () => {
+    const html = render([], []);
+
+    expect(html).toContain("Know where your green card case stands");
+    expect(html).toContain("Who are you tracking?");
+    expect(html).toContain('href="/bulletin/"');
+    // The browser-only build's promise would be false on a server that stores the data.
+    expect(html).not.toContain("Stays in this browser");
   });
 
   it("asks_whose_the_cases_a_refresh_found_are", () => {

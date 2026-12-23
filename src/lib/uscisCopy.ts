@@ -188,7 +188,3 @@ export function countryName(chargeability: string | null): string {
   if (!chargeability) return "Not set";
   return COUNTRY_OPTIONS.find((option) => option.value === chargeability)?.label ?? chargeability;
 }
-
-export function chartName(chart: "final_action" | "dates_for_filing" | null): string {
-  return chart === "dates_for_filing" ? "Dates for filing" : chart === "final_action" ? "Final action" : "Unknown";
-}

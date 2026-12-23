@@ -4,11 +4,12 @@
 // and predictions all come from shared/, so both backends agree by construction.
 
 import { assembleSummary, bulletinHistory, type CaseInput, type PersonInput } from "../../../shared/assemble";
+import { buildBulletinArchive } from "../../../shared/bulletinArchive";
 import { buildChanges, hashCaseData, isValidReceipt, normalizeReceipt, normalizeUscisResponse } from "../../../shared/domain";
 import { categoryCandidates, type BulletinData } from "../../../shared/predict";
-import { resolveProfile, type PersonProfileInput } from "../../../shared/profile";
+import { detachFrom, resolveProfile, type PersonProfileInput } from "../../../shared/profile";
 import type { FactRecord } from "../../../shared/timeline";
-import { createBulletinSource, type BulletinSource } from "./bulletins";
+import { EMPTY, createBulletinSource, type BulletinSource } from "./bulletins";
 import {
   DATA_STORES,
   openDatabase,
@@ -18,6 +19,7 @@ import {
   type NoticeDetailRow,
   type PersonRow,
   type SnapshotRow,
+  type Tables,
 } from "./idb";
 import type { Backend } from "./types";
 
@@ -65,6 +67,20 @@ function profileText(value: string | null | undefined, label: string): string | 
   return trimmed === "" ? null : trimmed.toUpperCase();
 }
 
+function personName(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.length < 1 || trimmed.length > 80) throw new Error("A name needs 1 to 80 characters.");
+  return trimmed;
+}
+
+async function dropCase(t: Tables<(typeof DATA_STORES)[number]>, id: string) {
+  for (const row of await t.snapshots.byIndex("caseId", id)) await t.snapshots.delete(row.id);
+  for (const row of await t.changes.byIndex("caseId", id)) await t.changes.delete(row.id);
+  for (const row of await t.facts.byIndex("caseId", id)) await t.facts.delete(row.id);
+  for (const row of await t.noticeDetails.all()) if (row.caseId === id) await t.noticeDetails.delete(row.letterId);
+  await t.cases.delete(id);
+}
+
 export function createLocalBackend(options: Options = {}): LocalBackend {
   const now = options.now ?? (() => new Date());
   const newId = options.newId ?? (() => crypto.randomUUID());
@@ -97,7 +113,8 @@ export function createLocalBackend(options: Options = {}): LocalBackend {
         facts: await t.facts.all(),
         noticeDetails: await t.noticeDetails.all(),
       }));
-      const dataset = await (await bulletins()).load();
+      // Nobody to place in line yet: the first screen should not wait for a few megabytes.
+      const dataset = stored.people.length > 0 ? await (await bulletins()).load() : EMPTY;
 
       const names = new Map(stored.people.map((person) => [person.id, person.name]));
       const people: PersonInput[] = stored.people
@@ -125,8 +142,7 @@ export function createLocalBackend(options: Options = {}): LocalBackend {
     },
 
     async addPerson({ name }) {
-      const trimmed = name.trim();
-      if (trimmed.length < 1 || trimmed.length > 80) throw new Error("A name needs 1 to 80 characters.");
+      const trimmed = personName(name);
       const at = now().toISOString();
       return transact(await database(), ["people"], "readwrite", async ({ people }) => {
         const existing = (await people.all()).find((person) => person.name === trimmed);
@@ -143,6 +159,16 @@ export function createLocalBackend(options: Options = {}): LocalBackend {
         };
         await people.put(person);
         return { person };
+      });
+    },
+
+    async deletePerson(id) {
+      return transact(await database(), DATA_STORES, "readwrite", async (t) => {
+        const people = await t.people.all();
+        for (const kept of detachFrom(id, people)) await t.people.put({ ...people.find((person) => person.id === kept.id)!, ...kept });
+        for (const row of await t.cases.all()) if (row.personId === id) await dropCase(t, row.id);
+        await t.people.delete(id);
+        return { ok: true };
       });
     },
 
@@ -175,11 +201,7 @@ export function createLocalBackend(options: Options = {}): LocalBackend {
 
     async deleteCase(id) {
       return transact(await database(), DATA_STORES, "readwrite", async (t) => {
-        for (const row of await t.snapshots.byIndex("caseId", id)) await t.snapshots.delete(row.id);
-        for (const row of await t.changes.byIndex("caseId", id)) await t.changes.delete(row.id);
-        for (const row of await t.facts.byIndex("caseId", id)) await t.facts.delete(row.id);
-        for (const row of await t.noticeDetails.all()) if (row.caseId === id) await t.noticeDetails.delete(row.letterId);
-        await t.cases.delete(id);
+        await dropCase(t, id);
         return { ok: true };
       });
     },
@@ -333,6 +355,7 @@ export function createLocalBackend(options: Options = {}): LocalBackend {
     },
 
     async patchPerson(id, body) {
+      const name = body.name === undefined ? undefined : personName(body.name);
       const category = profileText(body.category, "Category");
       const chargeability = profileText(body.chargeability, "Country");
       if (body.priority_date != null && !DATE.test(body.priority_date)) throw new Error("Use a YYYY-MM-DD date.");
@@ -343,6 +366,7 @@ export function createLocalBackend(options: Options = {}): LocalBackend {
         const all = await people.all();
         const person = all.find((candidate) => candidate.id === id);
         if (!person) throw new Error("Person not found.");
+        if (name && all.some((other) => other.id !== id && other.name === name)) throw new Error(`Someone here is already called ${name}.`);
         if (body.principal_person_id) {
           // Refuse a cycle: walk up from the proposed principal and make sure we never reach this person.
           const parent = new Map(all.map((candidate) => [candidate.id, candidate.principalPersonId]));
@@ -355,6 +379,7 @@ export function createLocalBackend(options: Options = {}): LocalBackend {
         }
         // Only the keys sent change; null clears.
         const next: PersonRow = { ...person, updatedAt: at };
+        if (name !== undefined) next.name = name;
         if (category !== undefined) next.category = category;
         if (chargeability !== undefined) next.chargeability = chargeability;
         if (body.priority_date !== undefined) next.priorityDate = body.priority_date;
@@ -367,6 +392,10 @@ export function createLocalBackend(options: Options = {}): LocalBackend {
     async getBulletinHistory(category, country) {
       const dataset = await (await bulletins()).load();
       return bulletinHistory(dataset.bulletins.rows, category, country.trim() || "ROW");
+    },
+
+    async getBulletinArchive() {
+      return buildBulletinArchive((await (await bulletins()).load()).bulletins);
     },
 
     async subscribePush() {

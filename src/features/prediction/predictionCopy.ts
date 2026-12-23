@@ -6,7 +6,7 @@ import { formatMonth } from "../../../shared/predict";
 import type { PersonPrediction } from "../../lib/types";
 
 export type Headline =
-  | { kind: "current"; title: string; sub: string | null }
+  | { kind: "current"; title: string; sub: string }
   | { kind: "eta"; title: string; sub: string }
   | { kind: "stalled"; title: string; sub: string }
   | { kind: "unknown"; title: string; sub: string };
@@ -19,17 +19,24 @@ export function monthsAhead(month: string, today: Date): number {
 
 const unit = (n: number) => (n === 1 ? "month" : "months");
 
+/** A wait counted in months up to two years, and in years once months stop meaning anything. */
+function waitText(low: number, high: number | null): string {
+  const years = low >= 12 && (high ?? low) >= 24;
+  const [from, to] = years ? [Math.round(low / 12), high === null ? null : Math.round(high / 12)] : [low, high];
+  const word = (n: number) => (years ? (n === 1 ? "year" : "years") : unit(n));
+  if (to === null) return `${from}+ ${word(from)} to go`;
+  if (to <= from) return `About ${from} ${word(from)} to go`;
+  return `About ${from}–${to} ${word(to)} to go`;
+}
+
 export function headlineFor(prediction: PersonPrediction, today: Date = new Date()): Headline {
-  if (prediction.isCurrent) return { kind: "current", title: "Your date is current", sub: null };
+  if (prediction.isCurrent) return { kind: "current", title: "Your date is current", sub: "A decision can come once USCIS finishes its review." };
 
   const { eta } = prediction;
   if (eta) {
     const low = monthsAhead(eta.optimistic, today);
     const high = eta.conservative ? monthsAhead(eta.conservative, today) : null;
-    const likely = `most likely ${formatMonth(eta.likely)}`;
-    if (high === null) return { kind: "eta", title: `${low}+ ${unit(low)} to go`, sub: likely };
-    if (high <= low) return { kind: "eta", title: `About ${low} ${unit(low)} to go`, sub: likely };
-    return { kind: "eta", title: `About ${low}–${high} months to go`, sub: likely };
+    return { kind: "eta", title: waitText(low, high), sub: `most likely ${formatMonth(eta.likely)}` };
   }
 
   if (prediction.etaReason === "insufficient_data") {
@@ -42,7 +49,7 @@ export type DeltaView = { text: string; direction: "up" | "down" | "flat"; tone:
 
 const MINUS = "−";
 
-export function magnitude(days: number): string {
+function magnitude(days: number): string {
   const abs = Math.abs(days);
   if (abs >= 60) {
     const months = Math.round(abs / 30.4375);
@@ -68,16 +75,6 @@ export function deltaFor(since: PersonPrediction["sinceLastBulletin"]["finalActi
     default:
       return null;
   }
-}
-
-/**
- * The explanation, without its own legal-advice sentence: the card prints one
- * disclaimer of its own, and saying it twice reads as nervous.
- */
-export function explanationBody(explanation: string): string {
-  const sentences = explanation.match(/[^.!?]+[.!?]+(\s|$)/g)?.map((s) => s.trim()) ?? [explanation];
-  const kept = sentences.filter((s) => !/legal advice/i.test(s));
-  return (kept.length ? kept : sentences).join(" ");
 }
 
 export const CONFIDENCE_LABEL = { low: "Low confidence", medium: "Medium confidence", high: "High confidence" } as const;

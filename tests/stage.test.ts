@@ -48,16 +48,10 @@ describe("deriveStage", () => {
     expect(answered.waitingOn).toBe("uscis");
   });
 
-  it("an upcoming appointment is on you; a past one without an outcome is noted", () => {
+  it("an upcoming appointment is on you", () => {
     const upcoming = stage([notice("Appointment Scheduled", "2026-09-01T15:00:00Z", { appointmentDateTime: "2026-10-05T13:00:00Z" })]);
     expect(upcoming).toMatchObject({ waitingOn: "you" });
     expect(upcoming.nextStep?.label).toContain("biometrics appointment on Oct 5, 2026");
-
-    const appt = notice("Appointment Scheduled", "2026-06-05T15:00:00Z", { appointmentDateTime: "2026-06-22T13:00:00Z" });
-    const letterId = (appt.payload as { letterId: string }).letterId;
-    expect(stage([appt]).note).toMatch(/Record whether you attended/);
-    const fact: FactRecord = { id: "f", caseId: "c", kind: "appointment_attended", occurredOn: "2026-06-22", letterId, note: null, createdAt: "2026-06-23T00:00:00Z" };
-    expect(stage([appt], { facts: [fact] }).note).toBeNull();
   });
 
   it("I-485 waits on visa availability when the priority date is not current", () => {
@@ -66,13 +60,6 @@ describe("deriveStage", () => {
     expect(stage(changes, { ctx: { prediction: { ...notCurrent, isCurrent: true } } }).waitingOn).toBe("uscis");
     // A form with no queue never waits on the bulletin.
     expect(stage(changes, { form: "I-765", ctx: { prediction: notCurrent } }).waitingOn).toBe("uscis");
-  });
-
-  it("I-765 and I-131 note that they are tied to an open I-485", () => {
-    const changes = [ev("IAF", "2026-01-05T15:00:00Z")];
-    const info = stage(changes, { form: "I-765", ctx: { siblings: [{ formType: "I-485", closed: false }] } });
-    expect(info.note).toContain("Tied to your I-485");
-    expect(stage(changes, { form: "I-765", ctx: { siblings: [{ formType: "I-485", closed: true }] } }).note).toBeNull();
   });
 
   it("only USCIS-source entries move the stage", () => {

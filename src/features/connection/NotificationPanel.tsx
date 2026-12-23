@@ -19,7 +19,7 @@ export function NotificationPanel({
       <div className="section-heading section-heading-row">
         <div>
           <h2>Notifications</h2>
-          <p>Use this device for USCIS milestones and steps, and when a new visa bulletin moves your date.</p>
+          <p>Hear on this device when a case moves, or a new visa bulletin moves your date.</p>
         </div>
         <span className={`pill ${pushState === "enabled" ? "pill-success" : ""}`}>{pushState}</span>
       </div>

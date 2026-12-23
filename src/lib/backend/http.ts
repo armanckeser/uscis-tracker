@@ -1,5 +1,6 @@
 // The self-hosted backend: every call goes to the tracker's own API.
 
+import type { BulletinArchive } from "../../../shared/bulletinArchive";
 import type { BulletinHistory, NoticeDetail, PatchPersonBody, SnapshotResponse, Summary } from "../types";
 import type { ImportResult } from "./types";
 
@@ -33,6 +34,10 @@ export function getSummary() {
 
 export function addPerson(input: { name: string }) {
   return request("/api/people", { method: "POST", body: JSON.stringify(input) });
+}
+
+export function deletePerson(id: string) {
+  return request("/api/people/" + id, { method: "DELETE" });
 }
 
 export function addCase(input: { receiptNumber: string; personId: string }) {
@@ -88,4 +93,8 @@ export function patchPerson(id: string, body: PatchPersonBody) {
 export function getBulletinHistory(category: string, country: string) {
   const query = new URLSearchParams({ category, country });
   return request<BulletinHistory>("/api/bulletins/history?" + query.toString());
+}
+
+export function getBulletinArchive() {
+  return request<BulletinArchive | null>("/api/bulletins/archive");
 }

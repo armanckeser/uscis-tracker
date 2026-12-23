@@ -52,6 +52,16 @@ async function household() {
   return { backend, factory, alex: person.id };
 }
 
+describe("local backend: a first visit", () => {
+  it("answers_an_empty_tracker_without_waiting_for_the_bulletin_download", async () => {
+    // The first screen used to spin until a few megabytes had arrived.
+    const factory = new IDBFactory();
+    const backend = createLocalBackend({ open: () => openDatabase(factory), bulletins: { load: () => new Promise<Dataset>(() => {}) } });
+
+    expect((await backend.getSummary()).people).toEqual([]);
+  });
+});
+
 describe("local backend: importing", () => {
   it("stores_the_first_response_as_read_history_not_news", async () => {
     const { backend } = await household();
@@ -214,6 +224,51 @@ describe("local backend: people and cases", () => {
     });
     await expect(backend.patchPerson(alex, { principal_person_id: sam.id })).rejects.toThrow("loop of principals");
     await expect(backend.patchPerson(alex, { priority_date: "9/12/2024" })).rejects.toThrow("YYYY-MM-DD");
+  });
+
+  it("removes_a_person_with_everything_they_had_and_nothing_of_anyone_else", async () => {
+    const { backend, alex } = await household();
+    const { person: sam } = (await backend.addPerson({ name: "Sam" })) as { person: { id: string } };
+    await backend.importSnapshot({ raw: response(A485) });
+    await backend.importSnapshot({ raw: response(A765, { formType: "I-765" }), personId: sam.id });
+    await backend.putNoticeDetails("400000001", { address: "100 Example Plaza" });
+
+    await backend.deletePerson(alex);
+
+    const after = await backend.exportData();
+    expect((await backend.getSummary()).people.map((p) => p.name)).toEqual(["Sam"]);
+    const [kept] = (await backend.getSummary()).cases;
+    expect(kept.receiptNumber).toBe(A765);
+    expect(JSON.stringify(after)).not.toContain(A485);
+  });
+
+  it("leaves_a_spouse_their_place_in_line_when_the_principal_is_removed", async () => {
+    // Regression guarded: the link alone was cut, so Sam's card went back to asking
+    // for a priority date that had been on it a second ago.
+    const { backend, alex } = await household();
+    const { person: sam } = (await backend.addPerson({ name: "Sam" })) as { person: { id: string } };
+    await backend.patchPerson(alex, { category: "EB3", chargeability: "ROW", priority_date: "2024-09-12" });
+    await backend.patchPerson(sam.id, { principal_person_id: alex, chargeability: "IN" });
+
+    await backend.deletePerson(alex);
+
+    expect((await backend.getSummary()).people[0].profile).toMatchObject({
+      category: "EB3",
+      chargeability: "IN",
+      priorityDate: "2024-09-12",
+      principalPersonId: null,
+    });
+  });
+
+  it("renames_a_person_but_never_onto_someone_else", async () => {
+    const { backend, alex } = await household();
+    await backend.addPerson({ name: "Sam" });
+
+    await backend.patchPerson(alex, { name: " Alexis " });
+
+    expect((await backend.getSummary()).people.map((p) => p.name)).toContain("Alexis");
+    await expect(backend.patchPerson(alex, { name: "Sam" })).rejects.toThrow("already called Sam");
+    await expect(backend.patchPerson(alex, { name: "  " })).rejects.toThrow("1 to 80");
   });
 
   it("reports_that_push_is_off_because_nothing_can_send_it", async () => {

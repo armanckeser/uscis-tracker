@@ -3,6 +3,7 @@ import { Download, Loader2, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { localBackend } from "../../lib/backend/local";
 import type { RefreshSummary, Summary } from "../../lib/types";
 import type { ShowToast } from "../../hooks/useToast";
+import { ConfirmSheet } from "../../components/ConfirmSheet";
 
 type Busy = "backup" | "restore" | "erase" | "persist" | null;
 
@@ -30,6 +31,7 @@ export function LocalDataPanel({
   const [busy, setBusy] = useState<Busy>(null);
   // null until the browser answers, or when it has no way to be asked.
   const [persisted, setPersisted] = useState<boolean | null>(null);
+  const [question, setQuestion] = useState<Pick<Parameters<typeof ConfirmSheet>[0], "title" | "body" | "action" | "onConfirm"> | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const hasData = (summary?.people.length ?? 0) > 0;
   const canAskToPersist = typeof navigator !== "undefined" && Boolean(navigator.storage?.persist);
@@ -38,12 +40,15 @@ export function LocalDataPanel({
     void navigator.storage?.persisted?.().then(setPersisted, () => setPersisted(null));
   }, []);
 
-  async function run(kind: Exclude<Busy, null>, work: () => Promise<void>, failure: string) {
+  /** True once it is done; a failure is a toast and false. */
+  async function run(kind: Exclude<Busy, null>, work: () => Promise<void>, failure: string): Promise<boolean> {
     setBusy(kind);
     try {
       await work();
+      return true;
     } catch (error) {
       showToast("error", error instanceof Error ? error.message : failure);
+      return false;
     } finally {
       setBusy(null);
     }
@@ -64,9 +69,17 @@ export function LocalDataPanel({
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
-    if (hasData && !window.confirm("Replace everything in this browser with the backup? What is here now will be removed.")) return;
+    if (!hasData) return void restore(file);
+    setQuestion({
+      title: "Replace what is here with the backup?",
+      body: "The people and cases in this browser now are removed.",
+      action: "Replace",
+      onConfirm: () => restore(file),
+    });
+  }
 
-    void run(
+  const restore = (file: File) =>
+    run(
       "restore",
       async () => {
         let parsed: unknown;
@@ -81,19 +94,23 @@ export function LocalDataPanel({
       },
       "Could not restore that backup.",
     );
-  }
 
   function handleErase() {
-    if (!window.confirm("Erase every person, case and snapshot from this browser? This cannot be undone without a backup.")) return;
-    void run(
-      "erase",
-      async () => {
-        await localBackend().eraseData();
-        await refresh(true);
-        showToast("info", "Everything was erased from this browser.");
-      },
-      "Could not erase the data.",
-    );
+    setQuestion({
+      title: "Erase everything?",
+      body: "Every person, case and saved history leaves this browser. Only a backup file brings them back.",
+      action: "Erase",
+      onConfirm: () =>
+        run(
+          "erase",
+          async () => {
+            await localBackend().eraseData();
+            await refresh(true);
+            showToast("info", "Everything was erased from this browser.");
+          },
+          "Could not erase the data.",
+        ),
+    });
   }
 
   const handlePersist = () =>
@@ -112,20 +129,15 @@ export function LocalDataPanel({
 
   return (
     <section className="section-panel">
-      <div className="section-heading">
+      {question && <ConfirmSheet {...question} onClose={() => setQuestion(null)} />}
+      <div>
         <h2>Your data</h2>
         <p>
-          Everything you enter or refresh is stored in this browser, on this device. Nothing is uploaded: there is no
-          account and no server behind this page. The only thing it downloads is the public visa bulletin history.
+          It lives only in this browser. Nothing is uploaded.{" "}
+          {persisted ? "Clearing your browsing data erases it" : "Your browser can clear it"}, so keep a backup. A backup also
+          moves it to another device.
         </p>
       </div>
-
-      <p>
-        {persisted
-          ? "This browser has agreed not to clear it on its own. Clearing your browsing data still removes it, so keep a backup file."
-          : "A browser can clear a site's stored data on its own, and clearing your browsing data removes it too. Keep a backup file."}{" "}
-        A backup is also how you move to another browser or device.
-      </p>
 
       <div className="button-row">
         <button className="button button-secondary" type="button" onClick={() => void handleBackup()} disabled={busy !== null || !hasData}>

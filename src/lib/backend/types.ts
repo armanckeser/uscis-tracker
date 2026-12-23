@@ -1,3 +1,4 @@
+import type { BulletinArchive } from "../../../shared/bulletinArchive";
 import type { BulletinHistory, NoticeDetail, PatchPersonBody, SnapshotResponse, Summary } from "../types";
 
 /**
@@ -24,6 +25,8 @@ export type CaseFactInput = {
 export type Backend = {
   getSummary(): Promise<Summary>;
   addPerson(input: { name: string }): Promise<unknown>;
+  /** Deletes the person with every case and snapshot of theirs. Whoever inherited their profile keeps it. */
+  deletePerson(id: string): Promise<unknown>;
   addCase(input: { receiptNumber: string; personId: string }): Promise<unknown>;
   deleteCase(id: string): Promise<unknown>;
   importSnapshot(input: { raw: unknown; personId?: string }): Promise<ImportResult>;
@@ -36,4 +39,6 @@ export type Backend = {
   unsubscribePush(endpoint: string): Promise<unknown>;
   patchPerson(id: string, body: PatchPersonBody): Promise<unknown>;
   getBulletinHistory(category: string, country: string): Promise<BulletinHistory>;
+  /** Every line the bulletin prints, back to 2015. Null before the first sync. */
+  getBulletinArchive(): Promise<BulletinArchive | null>;
 };

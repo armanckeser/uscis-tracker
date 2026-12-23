@@ -90,6 +90,7 @@ export type TimelinePage = {
 };
 
 export type PatchPersonBody = {
+  name?: string;
   category?: string | null;
   chargeability?: string | null;
   /** YYYY-MM-DD */

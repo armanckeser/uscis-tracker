@@ -99,7 +99,6 @@ export function assembleSummary(input: AssembleInput): SummaryResponse {
     const stage = deriveStage(row, timeline, facts, {
       prediction: person?.prediction ?? null,
       expectation,
-      siblings: input.cases.filter((c) => c.personId === row.personId && c.id !== row.id),
       today: input.today,
     });
     return { ...row, stage, expectation, timeline };

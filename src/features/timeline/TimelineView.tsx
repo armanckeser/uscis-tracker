@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import type { RefreshSummary, Summary } from "../../lib/types";
 import type { ShowToast } from "../../hooks/useToast";
-import { EmptyState } from "../../components/EmptyState";
+import { ConfirmSheet } from "../../components/ConfirmSheet";
 import { FoundCasesPanel } from "./FoundCasesPanel";
 import { NewSincePanel } from "./NewSincePanel";
 import { PersonSection } from "./PersonSection";
 import { AddPersonInline } from "./AddPersonInline";
+import { StartScreen } from "./StartScreen";
 import { useCaseActions } from "./useCaseActions";
 import { LOCAL_MODE } from "../../lib/mode";
 import type { FoundCase } from "../../lib/refreshHandoff";
@@ -31,8 +32,9 @@ export function TimelineView({
   onAssignFound: (person: { id: string; name: string }) => Promise<void>;
   onDismissFound: () => void;
 }) {
-  const { busy, setBusy, addCaseForPerson, addNewPerson, removeCase } = useCaseActions({
+  const { busy, setBusy, addCaseForPerson, addNewPerson, askToDeleteCase, askToRemovePerson, question, dismiss } = useCaseActions({
     people: summary.people,
+    cases: summary.cases,
     refresh,
     showToast,
   });
@@ -62,28 +64,11 @@ export function TimelineView({
 
   return (
     <div className="timeline-view">
+      {question && <ConfirmSheet {...question} onClose={dismiss} />}
       <FoundCasesPanel found={found} people={summary.people} onAssign={onAssignFound} onDismiss={onDismissFound} />
       <NewSincePanel cases={summary.cases} refresh={refresh} showToast={showToast} />
 
-      {summary.people.length === 0 && (
-        <EmptyState
-          body={
-            LOCAL_MODE
-              ? "Each USCIS account holder gets their own timeline. Add the first person; their cases come in from USCIS next. It all stays in this browser: nothing is uploaded."
-              : "Each USCIS account holder gets their own timeline. Add the first person; their cases come in from USCIS next."
-          }
-          action={
-            <>
-              <AddPersonInline busy={busy === "add-person"} showToast={showToast} onAdd={addNewPerson} defaultOpen />
-              {LOCAL_MODE && (
-                <a className="text-button" href="?sample">
-                  Look around a sample household first
-                </a>
-              )}
-            </>
-          }
-        />
-      )}
+      {summary.people.length === 0 && <StartScreen busy={busy === "add-person"} onAdd={addNewPerson} />}
 
       {people.map((person) => (
         <PersonSection
@@ -98,7 +83,8 @@ export function TimelineView({
           showToast={showToast}
           refresh={refresh}
           onAddCase={addCaseForPerson}
-          onDeleteCase={removeCase}
+          onDeleteCase={askToDeleteCase}
+          onRemovePerson={() => askToRemovePerson(person)}
           onOpenSnapshot={handleOpenSnapshot}
           onOpenConnection={onOpenConnection}
         />

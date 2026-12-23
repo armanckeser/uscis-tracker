@@ -111,9 +111,11 @@ npm run dev:static   # the browser-only tracker, no API or database
 npm test             # vitest, no database needed
 npm run build
 npm run build:static # what GitHub Pages serves; pass --base=/<repo>/ for a project site
+npm run prerender    # then the bulletin pages as plain HTML, for search engines (scripts/prerender.mjs)
 ```
 
-- **Frontend:** React 19 PWA with Vite and Base UI. Two views, Timeline and Connection.
+- **Frontend:** React 19 PWA with Vite and Base UI. Three views: Timeline, Bulletin
+  (the public cutoff history) and Settings (the `/connection` route).
 - **Backend:** Hono on Node. Stores every snapshot in Postgres, diffs it against the last,
   and sends Web Push on meaningful movement. It holds no USCIS credentials.
 - **Shared:** `shared/` holds the diffing, timeline, stage and prediction logic used by both sides.

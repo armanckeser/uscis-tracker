@@ -36,3 +36,8 @@ export function unignoreReceipt(receiptNumber: string) {
   const receipts = ignoredReceipts();
   if (receipts.delete(receiptNumber)) save(receipts);
 }
+
+/** Offer every case again. */
+export function forgetIgnoredReceipts() {
+  save(new Set());
+}

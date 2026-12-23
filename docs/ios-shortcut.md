@@ -4,7 +4,7 @@ The refresh has to run inside a browser already signed in to myUSCIS — see
 [acquisition-research.md](acquisition-research.md) for why nothing can do it
 unattended. On a phone there are two ways to trigger that, and a fallback.
 
-The app generates the exact script and bookmark on the **Connection** screen.
+The app generates the exact script and bookmark in **Settings**.
 Copy them from there rather than from this file.
 
 The bookmark finds the account's cases itself: it reads the receipt numbers off
@@ -21,7 +21,7 @@ has to be launched by typing its name into the address bar.
 
 1. **Settings → Shortcuts → Advanced → Allow Running Scripts** — on.
 2. New shortcut → add **Run JavaScript on Webpage** → replace its contents with
-   the script from the Refresh screen.
+   the script from **Settings**.
 3. In the shortcut's details: **Show in Share Sheet** on, accepting **Safari web
    pages**.
 4. Sign in to myUSCIS, tap **Share**, pick the shortcut. Approve the privacy

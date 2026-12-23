@@ -6,6 +6,9 @@ name: Deploy browser-only tracker
 on:
   push:
     branches: [main]
+  # The bulletin pages are written at build time, and a new bulletin can land any day.
+  schedule:
+    - cron: '20 11 * * *'
   workflow_dispatch:
 
 permissions:
@@ -40,11 +43,15 @@ jobs:
         env:
           # The link preview needs the site's full address (see sharePreview in vite.config.ts).
           SITE_URL: ${{ steps.pages.outputs.base_url }}/
+      - run: npm run prerender -- --base="${{ steps.pages.outputs.base_path }}/"
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}/
       # A preview image that 404s shows up as a blank card, not a failed build.
       - name: Check the share preview points at a file that shipped
         run: |
           grep -q 'property="og:image" content="${{ steps.pages.outputs.base_url }}/og.jpg"' dist/index.html
           test -f dist/og.jpg
+          grep -q '<h1 class="t-display">EB-2 China</h1>' dist/bulletin/eb-2-china/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

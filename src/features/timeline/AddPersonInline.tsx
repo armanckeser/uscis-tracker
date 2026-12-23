@@ -8,14 +8,12 @@ export function AddPersonInline({
   busy,
   showToast,
   onAdd,
-  defaultOpen = false,
 }: {
   busy: boolean;
   showToast: ShowToast;
   onAdd: (name: string) => Promise<void>;
-  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -39,7 +37,7 @@ export function AddPersonInline({
   }
 
   return (
-    <form className="add-inline-form add-person-form" onSubmit={handleSubmit}>
+    <form className="add-inline-form" onSubmit={handleSubmit}>
       <input name="name" value={name} autoFocus autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="Name" onChange={(event) => setName(event.target.value)} />
       <button className="button button-primary" type="submit" disabled={busy}>
         {busy ? <Loader2 className="spin" size={15} /> : <Plus size={15} />}

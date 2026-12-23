@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildChartModel, nearestPoint } from "../src/features/prediction/chartMath.js";
-import { deltaFor, explanationBody, headlineFor } from "../src/features/prediction/predictionCopy.js";
+import { deltaFor, headlineFor } from "../src/features/prediction/predictionCopy.js";
 import { personSummary } from "./support/v2.js";
 import type { BulletinHistory, PersonPrediction } from "../src/lib/types.js";
 
@@ -89,6 +89,15 @@ describe("headlineFor", () => {
     expect(headline.sub).toBe("most likely Aug 2027");
   });
 
+  it("counts_a_long_wait_in_years", () => {
+    // India EB-3 read "About 153–171 months to go".
+    const long = { ...eta, optimistic: "2039-06", likely: "2039-12", conservative: "2040-12" };
+    expect(headlineFor(prediction({ isCurrent: false, eta: long }), TODAY).title).toBe("About 13–14 years to go");
+    expect(headlineFor(prediction({ isCurrent: false, eta: { ...long, conservative: null } }), TODAY).title).toBe("13+ years to go");
+    // Under a year at the fast end, years would round the good news away.
+    expect(headlineFor(prediction({ isCurrent: false, eta: { ...eta, conservative: "2029-09" } }), TODAY).title).toBe("About 7–36 months to go");
+  });
+
   it("says_plus_when_the_slow_pace_never_arrives", () => {
     const headline = headlineFor(prediction({ isCurrent: false, eta: { ...eta, conservative: null } }), TODAY);
 
@@ -124,13 +133,5 @@ describe("deltaFor", () => {
 
   it("has_nothing_to_show_without_a_comparison", () => {
     expect(deltaFor(null)).toBeNull();
-  });
-});
-
-describe("explanationBody", () => {
-  it("drops_the_legal_advice_sentence_because_the_card_prints_its_own", () => {
-    const body = explanationBody("Your date is not current. It moves about 20 days a month. This is an estimate from past movement, not legal advice.");
-
-    expect(body).toBe("Your date is not current. It moves about 20 days a month.");
   });
 });

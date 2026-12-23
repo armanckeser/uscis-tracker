@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Smartphone } from "lucide-react";
+import { Bookmark, Check, Copy } from "lucide-react";
 import type { ShowToast } from "../../hooks/useToast";
 
 export function BookmarkletRow({
   label,
-  hint,
   code,
   showToast,
 }: {
   label: string;
-  hint: string;
   code: string;
   showToast: ShowToast;
 }) {
@@ -35,19 +33,16 @@ export function BookmarkletRow({
 
   return (
     <div className="bookmarklet-row">
-      <div className="bookmarklet-row-head">
-        {/* href is the bookmarklet itself so desktop users can drag it to their bar.
+      {/* href is the bookmarklet itself so desktop users can drag it to their bar.
             Tapping it in-app does nothing useful, so copy is primary on phones. */}
         <a ref={link} className="bookmarklet-link" href="#" onClick={(event) => event.preventDefault()} draggable>
-          <Smartphone size={15} />
+          <Bookmark size={15} aria-hidden="true" />
           {label}
         </a>
         <button className="button button-secondary" type="button" onClick={() => void handleCopy()}>
           {copied ? <Check size={15} /> : <Copy size={15} />}
           {copied ? "Copied" : "Copy"}
         </button>
-      </div>
-      <p className="field-help">{hint}</p>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // through the shared lifecycle registry, never stored: change the registry and
 // every case re-reads correctly.
 
-import { daysBetween, toIsoDate } from "./dates.js";
+import { toIsoDate } from "./dates.js";
 import type { CaseExpectation } from "./expectation.js";
 import { STAGES, type Stage } from "./lifecycle.js";
 import { formatDay, type PersonPrediction } from "./predict.js";
@@ -18,7 +18,6 @@ export type StageInfo = {
   nextStep: { label: string; expectedWindow?: { from: string; to: string } } | null;
   waitingOn: WaitingOn;
   /** Extra context, e.g. that an I-765 is tied to an open I-485. */
-  note: string | null;
 };
 
 export type StageCase = {
@@ -30,7 +29,6 @@ export type StageContext = {
   prediction?: PersonPrediction | null;
   expectation?: CaseExpectation | null;
   /** The person's other cases. */
-  siblings?: StageCase[];
   today?: Date | string;
 };
 
@@ -78,14 +76,10 @@ export function deriveStage(caseInfo: StageCase, timeline: TimelineEntry[], fact
   const upcoming = appointments
     .filter((e) => e.appointmentAt!.slice(0, 10) >= today && !hasOutcome(outcomeFor(e)))
     .sort((a, b) => a.appointmentAt!.localeCompare(b.appointmentAt!))[0];
-  const unanswered = appointments
-    .filter((e) => e.appointmentAt!.slice(0, 10) < today && !hasOutcome(outcomeFor(e)))
-    .sort((a, b) => b.appointmentAt!.localeCompare(a.appointmentAt!))[0];
 
   const window = ctx.expectation?.window ? { from: ctx.expectation.window.from, to: ctx.expectation.window.to } : undefined;
   let nextStep: StageInfo["nextStep"] = null;
   let waitingOn: WaitingOn = "uscis";
-  let note: string | null = null;
 
   const p = ctx.prediction;
   const visaBlocked = isForm(caseInfo.formType, "I485") && p?.status === "ok" && p.isCurrent === false;
@@ -132,14 +126,5 @@ export function deriveStage(caseInfo: StageCase, timeline: TimelineEntry[], fact
     if (visaBlocked && rank(stage) <= rank("interview")) waitingOn = "visa_availability";
   }
 
-  if (unanswered && !caseInfo.closed) {
-    const kind = unanswered.tag === "interview" ? "interview" : "biometrics appointment";
-    const days = daysBetween(unanswered.appointmentAt!.slice(0, 10), today);
-    note = `Your ${kind} was ${days} day${days === 1 ? "" : "s"} ago. Record whether you attended.`;
-  }
-
-  const tied = (isForm(caseInfo.formType, "I765") || isForm(caseInfo.formType, "I131")) && (ctx.siblings ?? []).some((s) => isForm(s.formType, "I485") && s.closed !== true);
-  if (tied && !caseInfo.closed) note = ["Tied to your I-485, which is still open.", note].filter(Boolean).join(" ");
-
-  return { stage, since, outcome, nextStep, waitingOn, note };
+  return { stage, since, outcome, nextStep, waitingOn };
 }

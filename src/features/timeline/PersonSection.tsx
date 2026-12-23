@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import { ageInDays, formatSmartDay } from "../../lib/format";
 import type { CaseFact, NoticeDetail, PersonRecord, RefreshSummary, CaseRecord } from "../../lib/types";
 import type { ShowToast } from "../../hooks/useToast";
 import { PlaceInLine } from "../prediction/PlaceInLine";
-import { ProfileSheet } from "../prediction/ProfileSheet";
+import { PersonSheet } from "./PersonSheet";
 import { AddCaseInline } from "./AddCaseInline";
 import { CaseCard } from "./CaseCard";
 import { HistoryList } from "./HistoryList";
@@ -33,6 +34,7 @@ export function PersonSection({
   refresh,
   onAddCase,
   onDeleteCase,
+  onRemovePerson,
   onOpenSnapshot,
   onOpenConnection,
 }: {
@@ -47,7 +49,8 @@ export function PersonSection({
   showToast: ShowToast;
   refresh: RefreshSummary;
   onAddCase: (personId: string, receiptNumber: string) => Promise<void>;
-  onDeleteCase: (caseId: string, receiptNumber: string) => void;
+  onDeleteCase: (caseRecord: CaseRecord) => void;
+  onRemovePerson: () => void;
   onOpenSnapshot: (snapshotId: string) => void;
   onOpenConnection: () => void;
 }) {
@@ -57,7 +60,12 @@ export function PersonSection({
   return (
     <section className="person" aria-label={`${person.name}`}>
       <header className="person-header">
-        <h2>{person.name}</h2>
+        <h2>
+          {person.name}
+          <button className="icon-button" type="button" onClick={() => setProfileOpen(true)} aria-label={`Edit ${person.name}`}>
+            <Pencil size={15} aria-hidden="true" />
+          </button>
+        </h2>
         {cases.length > 0 && (
           <AddCaseInline
             personName={person.name}
@@ -86,7 +94,7 @@ export function PersonSection({
         />
       )}
 
-      <PlaceInLine person={person} people={people} onEditProfile={() => setProfileOpen(true)} />
+      <PlaceInLine person={person} people={people} hasFiled={cases.some((c) => formRank(c.formType) === 0)} onEditProfile={() => setProfileOpen(true)} />
 
       {cases.length > 0 && (
         <>
@@ -94,13 +102,12 @@ export function PersonSection({
             <CaseCard
               key={caseRecord.id}
               caseRecord={caseRecord}
-              person={person}
               facts={facts.filter((fact) => fact.caseId === caseRecord.id)}
               busy={busy}
               showToast={showToast}
               refresh={refresh}
               onOpenSnapshot={onOpenSnapshot}
-              onDelete={() => onDeleteCase(caseRecord.id, caseRecord.receiptNumber)}
+              onDelete={() => onDeleteCase(caseRecord)}
             />
           ))}
           <HistoryList
@@ -117,7 +124,14 @@ export function PersonSection({
       )}
 
       {profileOpen && (
-        <ProfileSheet person={person} people={people} refresh={refresh} showToast={showToast} onClose={() => setProfileOpen(false)} />
+        <PersonSheet
+          person={person}
+          people={people}
+          refresh={refresh}
+          showToast={showToast}
+          onRemove={onRemovePerson}
+          onClose={() => setProfileOpen(false)}
+        />
       )}
     </section>
   );

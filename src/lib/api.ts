@@ -14,6 +14,7 @@ const backend: Backend = SAMPLE_MODE ? sampleBackend() : LOCAL_MODE ? localBacke
 export const {
   getSummary,
   addPerson,
+  deletePerson,
   addCase,
   deleteCase,
   importSnapshot,
@@ -26,4 +27,5 @@ export const {
   unsubscribePush,
   patchPerson,
   getBulletinHistory,
+  getBulletinArchive,
 } = backend;

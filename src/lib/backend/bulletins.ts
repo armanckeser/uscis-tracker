@@ -21,7 +21,7 @@ const CACHE_KEY = "bulletin-dataset";
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 20_000;
 
-const EMPTY: Dataset = { bulletins: { rows: [], uscisChart: {} }, processingTimes: [] };
+export const EMPTY: Dataset = { bulletins: { rows: [], uscisChart: {} }, processingTimes: [] };
 
 export function bulletinBaseUrl(): string {
   return (import.meta.env.VITE_BULLETIN_BASE_URL?.trim() || DEFAULT_BULLETIN_BASE_URL).replace(/\/+$/, "");

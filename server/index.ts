@@ -21,8 +21,9 @@ import {
 import { assembleSummary, bulletinHistory, pageTimeline, type CaseInput, type PersonInput } from "../shared/assemble.js";
 import { bulletinBaseUrl, loadBulletinData, loadProcessingTimes, syncDatasets } from "./bulletinSync.js";
 import { selectNotifiable, type PushItem } from "./notify.js";
+import { buildBulletinArchive } from "../shared/bulletinArchive.js";
 import { bulletinChangeNotice, predictForPerson } from "../shared/predict.js";
-import { resolveProfile, type PersonProfileInput } from "../shared/profile.js";
+import { detachFrom, resolveProfile, type PersonProfileInput } from "../shared/profile.js";
 import { normalizeTimeline, type ChangeRecord, type FactRecord } from "../shared/timeline.js";
 import type { PatchPersonBody, RawChange } from "../shared/api.js";
 import { loadInstanceSecrets, registerAuthRoutes, requireAuth, waitForDatabase } from "./auth.js";
@@ -115,7 +116,7 @@ const upperOrNull = (max: number) =>
     .transform((value) => (value === "" ? null : value.toUpperCase()))
     .nullable();
 
-const patchPersonSchema = z.object({
+const patchPersonSchema = personSchema.partial().extend({
   category: upperOrNull(16).optional(),
   chargeability: upperOrNull(16).optional(),
   priority_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a YYYY-MM-DD date.").nullable().optional(),
@@ -510,6 +511,8 @@ app.get("/api/bulletins/history", async (c) => {
   return c.json(bulletinHistory(data.rows, category, country));
 });
 
+app.get("/api/bulletins/archive", async (c) => c.json(buildBulletinArchive(await loadBulletinData(pool))));
+
 app.patch("/api/people/:id", async (c) => {
   const body: PatchPersonBody = patchPersonSchema.parse(await c.req.json());
   const id = c.req.param("id");
@@ -534,17 +537,50 @@ app.patch("/api/people/:id", async (c) => {
     values.push(value);
     sets.push(`${column} = $${values.length}`);
   };
+  if (body.name !== undefined) push("name", body.name);
   if (body.category !== undefined) push("category", body.category);
   if (body.chargeability !== undefined) push("chargeability", body.chargeability);
   if (body.priority_date !== undefined) push("priority_date", body.priority_date);
   if (body.principal_person_id !== undefined) push("principal_person_id", body.principal_person_id);
   if (sets.length === 0) return c.json({ error: "Nothing to update." }, 400);
 
+  if (body.name !== undefined) {
+    const taken = await pool.query(`SELECT 1 FROM people WHERE name = $1 AND id <> $2`, [body.name, id]);
+    if (taken.rowCount) return c.json({ error: `Someone here is already called ${body.name}.` }, 409);
+  }
+
   const { rowCount } = await pool.query(`UPDATE people SET ${sets.join(", ")}, updated_at = NOW() WHERE id = $1`, values);
   if (!rowCount) return c.json({ error: "Person not found." }, 404);
 
   const summary = await buildSummary(false);
   return c.json({ person: summary.people.find((person) => person.id === id) });
+});
+
+// Their cases go with them, and each case takes its snapshots, history and notes (ON DELETE CASCADE).
+app.delete("/api/people/:id", async (c) => {
+  const id = c.req.param("id");
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<PersonProfileInput>(
+      `SELECT id, category, chargeability, priority_date::text AS "priorityDate", principal_person_id AS "principalPersonId" FROM people FOR UPDATE`,
+    );
+    for (const kept of detachFrom(id, rows)) {
+      await client.query(
+        `UPDATE people SET category = $2, chargeability = $3, priority_date = $4, principal_person_id = NULL, updated_at = NOW() WHERE id = $1`,
+        [kept.id, kept.category, kept.chargeability, kept.priorityDate],
+      );
+    }
+    await client.query(`DELETE FROM cases WHERE person_id = $1`, [id]);
+    await client.query(`DELETE FROM people WHERE id = $1`, [id]);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  return c.json({ ok: true });
 });
 
 app.post("/api/people", async (c) => {

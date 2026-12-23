@@ -3,7 +3,7 @@ import { STAGE_COPY, STAGE_ORDER } from "../../lib/uscisCopy";
 
 /**
  * Seven slim segments, filed to card. Done is ink, the current stage is the one
- * lime mark on the card (with a slow pulse), what is left is a raised surface.
+ * lime mark on the card, what is left is a raised surface.
  */
 export function StageBar({ stage }: { stage: Stage }) {
   const current = STAGE_ORDER.indexOf(stage);

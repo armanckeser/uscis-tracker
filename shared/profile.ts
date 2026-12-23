@@ -60,3 +60,15 @@ export function resolveProfile(person: PersonProfileInput, all: Map<string, Pers
   const complete = isImmediateRelative(effective.category) || FIELDS.every((field) => effective[field] !== null);
   return { own, principalPersonId: person.principalPersonId, effective, inherited, complete };
 }
+
+/**
+ * What removing a person leaves behind: everyone who inherited from them keeps the
+ * values they were showing, now as their own. Without this, removing a principal
+ * would blank a spouse's place in line.
+ */
+export function detachFrom(personId: string, people: PersonProfileInput[]): PersonProfileInput[] {
+  const byId = new Map(people.map((person) => [person.id, person]));
+  return people
+    .filter((person) => person.principalPersonId === personId)
+    .map((person) => ({ id: person.id, ...resolveProfile(person, byId).effective, principalPersonId: null }));
+}

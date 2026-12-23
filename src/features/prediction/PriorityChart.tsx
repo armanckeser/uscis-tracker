@@ -1,26 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { formatDay, formatMonth } from "../../../shared/predict";
+import { useWidth } from "../../hooks/useWidth";
 import type { BulletinHistory, PersonPrediction } from "../../lib/types";
 import { buildChartModel, CHART_HEIGHT, nearestPoint, type ChartPoint } from "./chartMath";
 
 // The line draws in once per session, per chart. Module state, not component
 // state: a re-render or a remount (switching tabs and back) must never replay it.
 const drawn = new Set<string>();
-
-function useWidth<T extends HTMLElement>(fallback: number) {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(fallback);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    setWidth(Math.round(el.getBoundingClientRect().width) || fallback);
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width) || fallback));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [fallback]);
-  return { ref, width };
-}
 
 function readout(point: ChartPoint): string {
   const value = point.status === "date" && point.date ? formatDay(point.date) : point.status === "current" ? "Current" : "Unavailable";

@@ -113,6 +113,10 @@ export function isFamilyCategory(category: string): boolean {
   return /^F[1-4]/.test(category.trim().toUpperCase());
 }
 
+// Columns the State Department added and later dropped (Vietnam after Sep 2021, El Salvador, Guatemala and
+// Honduras after Mar 2023). Those countries now read "all other countries".
+const RETIRED_COUNTRIES = new Set(["VN", "SV_GT_HN"]);
+
 /**
  * Countries the dataset names explicitly fall back to nothing; chargeability the
  * dataset never names is "all other countries" and reads the ROW rows. Never
@@ -122,7 +126,12 @@ export function isFamilyCategory(category: string): boolean {
 export function countryCandidates(chargeability: string, rows: BulletinRow[]): string[] {
   const c = chargeability.trim().toUpperCase();
   if (c === "ROW" || c === "ALL") return ["ROW", "ALL"];
-  if (rows.some((row) => row.country.toUpperCase() === c)) return [c];
+  const own = rows.filter((row) => row.country.toUpperCase() === c);
+  if (RETIRED_COUNTRIES.has(c)) {
+    const newest = (list: BulletinRow[]) => list.reduce((max, row) => (row.bulletin > max ? row.bulletin : max), "");
+    return own.length && newest(own) === newest(rows) ? [c] : ["ROW", "ALL"];
+  }
+  if (own.length) return [c];
   return ["ROW", "ALL"];
 }
 
@@ -232,10 +241,11 @@ export function compareLastTwo(series: CutoffPoint[]): SinceLastBulletin | null 
 
 // ---------------------------------------------------------------- prediction
 
+// The bulletin's own rule: a date has to be earlier than the cutoff. The cutoff day itself still waits.
 function pointOn(point: CutoffPoint | undefined, priorityDate: string): boolean {
   if (!point) return false;
   if (point.status === "current") return true;
-  return point.status === "date" && point.date !== null && priorityDate <= point.date;
+  return point.status === "date" && point.date !== null && priorityDate < point.date;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -358,8 +368,8 @@ export function predictForPerson(profile: ProfileFields, bulletins: BulletinData
       etaNote = "The cutoff has not moved forward over the last 24 months, so no arrival month can be projected.";
     } else {
       const from = latestBulletin;
-      const at = (pace: number) => monthFromIndex(monthIndex(from) + Math.ceil(gapDays! / pace));
-      const conservativeMonths = p25 > 0 ? Math.ceil(gapDays / p25) : Infinity;
+      const at = (pace: number) => monthFromIndex(monthIndex(from) + Math.ceil((gapDays! + 1) / pace));
+      const conservativeMonths = p25 > 0 ? Math.ceil((gapDays + 1) / p25) : Infinity;
       eta = {
         optimistic: at(p75),
         likely: at(median),
@@ -377,11 +387,11 @@ export function predictForPerson(profile: ProfileFields, bulletins: BulletinData
   const label = `${category} ${chargeability}`;
   const parts: string[] = [];
   if (isCurrent) {
-    parts.push(`Your priority date of ${formatDay(priorityDate)} is on or before the final action cutoff (${cutoffText(currentFad)}) for ${label} in the ${formatMonth(latestBulletin)} bulletin, so a visa number is available for you.`);
+    parts.push(`Your priority date of ${formatDay(priorityDate)} is earlier than the final action cutoff (${cutoffText(currentFad)}) for ${label} in the ${formatMonth(latestBulletin)} bulletin, so a visa number is available for you.`);
     parts.push(CURRENT_NOTE);
   } else {
     const cutoffWords = unavailableNow && reference ? `the last published final action cutoff of ${cutoffText(reference)} (${formatMonth(reference.bulletin)}; this month it is unavailable, which usually happens late in the fiscal year)` : `the final action cutoff of ${cutoffText(currentFad)}`;
-    const gapText = gapDays === null ? "" : ` It is ${gapDays} days (about ${Math.round(gapDays / 30.4375)} months) behind ${cutoffWords}.`;
+    const gapText = gapDays === null ? "" : gapDays === 0 ? " It is the cutoff itself, and the cutoff has to pass it." : ` It is ${gapDays} days (about ${Math.round(gapDays / 30.4375)} months) behind ${cutoffWords}.`;
     parts.push(`Your priority date of ${formatDay(priorityDate)} is not current for ${label} in the ${formatMonth(latestBulletin)} bulletin.${gapText}`);
     if (eta) {
       const m = eta.basis.daysPerMonth.median;

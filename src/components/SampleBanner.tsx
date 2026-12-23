@@ -5,10 +5,10 @@ export function SampleBanner() {
   return (
     <p className="callout sample-banner">
       <span>
-        <strong>Sample household.</strong> Alex and Sam are made up. Your own tracker is untouched.
+        <strong>Sample household.</strong> Alex and Sam are made up.
       </span>
       <a className="text-button" href={appUrl()}>
-        Leave the sample
+        Leave
       </a>
     </p>
   );

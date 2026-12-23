@@ -5,12 +5,12 @@
 **[Open the tracker](https://armanckeser.github.io/uscis-tracker/)** in your browser. Nothing to install, nothing uploaded. No case yet? [Look around a sample household](https://armanckeser.github.io/uscis-tracker/?sample).
 
 <p align="center">
-  <img src="img/hero.gif" alt="Four changes since you last looked: Alex's work permit card was mailed and picked up by USPS, and the I-485 got a silent update. Below, Alex's place in line: about 4–6 months to go, most likely April 2027." width="360" />
+  <img src="img/hero.gif" alt="Four new changes: Alex's work permit card was mailed and picked up by USPS, and the I-485 got a silent update. Then Alex's place in line, about 2–3 months to go, the I-485 under review, and the visa bulletin's cutoffs, ending on the EB-2 China chart since 2015." width="360" />
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="img/place-in-line.png" alt="Your place in line: about 4 to 5 months to go, most likely March 2027, a chart of the visa bulletin cutoff approaching the priority date, how far behind the cutoff it is, how fast the cutoff moves, and a faster, likely and slower arrival track" /></td>
+    <td width="50%"><img src="img/place-in-line.png" alt="Place in line: about 2 to 3 months to go, most likely March 2027, a chart of the visa bulletin cutoff approaching the priority date, how far the cutoff is from it, and how fast the cutoff moves" /></td>
     <td width="50%"><img src="img/refresh.png" alt="Refreshing in three steps: save the bookmark, sign in to myUSCIS, tap the bookmark" /></td>
   </tr>
   <tr>
@@ -22,6 +22,7 @@
 - One tap from a signed-in myUSCIS tab refreshes every case in your household.
 - Shows what changed since your last visit, including silent updates USCIS never announces.
 - Estimates when the visa bulletin will reach your priority date.
+- Charts [every visa bulletin cutoff since 2015](https://armanckeser.github.io/uscis-tracker/bulletin/), by category and country. No case needed.
 - Turns codes like `FTA0` into plain words such as "Actively reviewing".
 - Keeps your data in your browser, or on your own server if you self-host.
 

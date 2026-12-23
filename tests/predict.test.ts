@@ -37,10 +37,31 @@ const climb = (start: string, step: number, months: number) => Array.from({ leng
 const profile = (over = {}) => ({ category: "EB2", chargeability: "IN", priorityDate: "2020-01-01", ...over });
 
 describe("predictForPerson", () => {
-  it("is current when the priority date is on or before the FAD cutoff", () => {
+  it("is current when the priority date is earlier than the FAD cutoff", () => {
     const p = predictForPerson(profile({ priorityDate: "2019-06-01" }), build(climb("2019-06-01", 20, 30)), TODAY);
     expect(p).toMatchObject({ status: "ok", isCurrent: true, canFile: true, gapDays: 0, eta: null, etaReason: "current", confidence: "high" });
     expect(p.etaNote).toBe("Your date is current. A decision can come any time once USCIS finishes review.");
+  });
+
+  it("still waits on the cutoff day itself, because the bulletin wants an earlier date", () => {
+    const cutoffs = climb("2019-06-01", 20, 30);
+    const p = predictForPerson(profile({ priorityDate: cutoffs.at(-1)! }), build(cutoffs), TODAY);
+    expect(p).toMatchObject({ isCurrent: false, gapDays: 0, eta: { likely: "2026-11" } });
+    expect(p.explanation).toContain("the cutoff has to pass it");
+    expect(predictForPerson(profile({ priorityDate: addDays(cutoffs.at(-1)!, -1) }), build(cutoffs), TODAY).isCurrent).toBe(true);
+  });
+
+  it("reads all other countries once the bulletin drops a country's own column", () => {
+    // Vietnam had a column until Sep 2021. Reading it afterwards froze the person on a years-old cutoff.
+    const row = (bulletin: string, country: string, date: string): BulletinRow => ({
+      bulletin, chart: "final_action", kind: "employment", category: "EB3", country, status: "date", date,
+    });
+    const rows = [row("2021-09", "VN", "2018-01-01"), row("2021-09", "ROW", "2021-01-01"), row("2026-10", "ROW", "2024-08-15")];
+    const p = predictForPerson(profile({ category: "EB3", chargeability: "VN" }), { rows, uscisChart: {} }, TODAY);
+    expect(p.current.finalAction).toMatchObject({ bulletin: "2026-10", date: "2024-08-15" });
+
+    const listed = predictForPerson(profile({ category: "EB3", chargeability: "VN" }), { rows: rows.slice(0, 2), uscisChart: {} }, TODAY);
+    expect(listed.current.finalAction).toMatchObject({ date: "2018-01-01" });
   });
 
   it("is current when the FAD is 'current'", () => {
@@ -64,7 +85,7 @@ describe("predictForPerson", () => {
     expect(p.isCurrent).toBe(false);
     expect(p.gapDays).toBe(300);
     expect(p.movement.map((m) => [m.months, m.medianDaysPerMonth, m.retrogressions])).toEqual([[12, 30, 0], [24, 30, 0], [36, 30, 0]]);
-    expect(p.eta).toMatchObject({ likely: "2027-08", optimistic: "2027-08", conservative: "2027-08" });
+    expect(p.eta).toMatchObject({ likely: "2027-09", optimistic: "2027-09", conservative: "2027-09" });
     expect(p.confidence).toBe("high");
     expect(p.explanation).toMatch(/not a prediction of future bulletins or legal advice/);
     expect(p.sinceLastBulletin.finalAction).toMatchObject({ direction: "advanced", deltaDays: 30 });

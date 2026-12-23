@@ -1,10 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
-import { buildRefreshBookmarklet } from "../../lib/bookmarklet";
-import { LOCAL_MODE, isStandalone } from "../../lib/mode";
 import { USCIS_ACCOUNT_URL } from "../../lib/uscis";
 import type { ShowToast } from "../../hooks/useToast";
-import { BookmarkletRow } from "../connection/BookmarkletRow";
-import { refreshTarget } from "../connection/refreshTarget";
+import { RefreshSteps } from "../connection/RefreshSteps";
 import { AddCaseInline } from "./AddCaseInline";
 
 // What a person with no cases sees. The cases are not typed in: the refresh
@@ -33,11 +30,6 @@ export function GetCasesGuide({
   onAddCase: (receiptNumber: string) => Promise<void>;
   onOpenConnection: () => void;
 }) {
-  const signIn = (
-    <a className="inline-link" href={USCIS_ACCOUNT_URL} target="_blank" rel="noreferrer">
-      Sign in to myUSCIS <ArrowUpRight size={14} aria-hidden="true" />
-    </a>
-  );
   const byHand = (
     <AddCaseInline personName={personName} busy={busy} showToast={showToast} onAdd={onAddCase} triggerLabel="Enter a receipt number instead" />
   );
@@ -46,7 +38,11 @@ export function GetCasesGuide({
     return (
       <div className="get-cases">
         <p>
-          No cases for {personName} yet. {signIn} as {personName}, then tap <strong>Refresh cases</strong> on the page that
+          No cases for {personName} yet.{" "}
+          <a className="inline-link" href={USCIS_ACCOUNT_URL} target="_blank" rel="noreferrer">
+            Sign in to myUSCIS <ArrowUpRight size={14} aria-hidden="true" />
+          </a>{" "}
+          as {personName}, then tap <strong>Refresh cases</strong> on the page that
           lists their cases. They come back here on their own.
         </p>
         <div className="get-cases-alt">
@@ -63,36 +59,10 @@ export function GetCasesGuide({
     <div className="get-cases">
       <div>
         <h3>Bring in {personName}'s cases</h3>
-        <p>
-          USCIS only shows a case to a browser that is signed in, so the tracker reads them from there. There is nothing to
-          type.{LOCAL_MODE && " The cases go straight into this browser, not to a server."}
-        </p>
+        <p>Nothing to type: the tracker reads them from your own signed-in USCIS page.</p>
       </div>
 
-      {LOCAL_MODE && isStandalone() && (
-        <p className="callout">
-          You opened this from the Home Screen. On iPhone that copy keeps its own storage, so a refresh run in Safari will
-          not show up here. Use the tracker in Safari instead.
-        </p>
-      )}
-
-      <ol className="refresh-steps">
-        <li>
-          Save <strong>Refresh cases</strong> as a bookmark. On desktop, drag it to the bookmarks bar. On a phone, copy it
-          and paste it as the address of a new bookmark.
-          <BookmarkletRow
-            label="Refresh cases"
-            hint="Save it once. It finds the cases on whichever account is signed in."
-            code={buildRefreshBookmarklet({ ...refreshTarget(), receipts })}
-            showToast={showToast}
-          />
-        </li>
-        <li>{signIn} as {personName}.</li>
-        <li>
-          On the page that lists your cases, tap the bookmark. It brings you back here with {personName}'s cases and their
-          history.
-        </li>
-      </ol>
+      <RefreshSteps receipts={receipts} personName={personName} showToast={showToast} />
 
       <div className="get-cases-alt">
         <button type="button" className="text-button" onClick={onOpenConnection}>

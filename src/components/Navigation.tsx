@@ -1,14 +1,14 @@
-import { Activity, Shield } from "lucide-react";
-import { routeHref, type RouteId } from "../hooks/useRoute";
+import { Activity, CalendarDays, Settings } from "lucide-react";
+import type { RouteId } from "../hooks/useRoute";
 import { ageInDays, relativeFromNow } from "../lib/format";
 import { Brand } from "./Brand";
+import { Link } from "./Link";
 
 const NAV_ITEMS: Array<{ id: RouteId; label: string; icon: typeof Activity }> = [
   { id: "home", label: "Timeline", icon: Activity },
-  { id: "connection", label: "Connection", icon: Shield },
+  { id: "bulletin", label: "Bulletin", icon: CalendarDays },
+  { id: "connection", label: "Settings", icon: Settings },
 ];
-
-type NavProps = { route: RouteId; navigate: (route: RouteId) => void };
 
 /** How stale the last read is: fresh under 3 days, amber from 3, red from 7. */
 export function freshness(lastCheckedAt: string | null, now = Date.now()): { label: string; level: "fresh" | "stale" | "old" | "none" } {
@@ -21,10 +21,14 @@ export function freshness(lastCheckedAt: string | null, now = Date.now()): { lab
 
 export function TopBar({
   route,
-  navigate,
   lastCheckedAt,
   onOpenFreshness,
-}: NavProps & { lastCheckedAt: string | null; onOpenFreshness: () => void }) {
+}: {
+  route: RouteId;
+  /** Null when no case has been read yet, and then there is no age to show. */
+  lastCheckedAt: string | null;
+  onOpenFreshness?: () => void;
+}) {
   const fresh = freshness(lastCheckedAt);
   return (
     <header className="topbar">
@@ -32,44 +36,30 @@ export function TopBar({
         <Brand />
         <nav className="segmented" aria-label="Primary">
           {NAV_ITEMS.map((item) => (
-            <a
-              key={item.id}
-              href={routeHref(item.id)}
-              aria-current={route === item.id ? "page" : undefined}
-              onClick={(event) => {
-                event.preventDefault();
-                navigate(item.id);
-              }}
-            >
+            <Link key={item.id} to={item.id} aria-current={route === item.id ? "page" : undefined}>
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
-        <button type="button" className={`fresh-pill fresh-${fresh.level}`} onClick={onOpenFreshness} aria-haspopup="dialog">
-          <span className="fresh-dot" aria-hidden="true" />
-          {fresh.label}
-        </button>
+        {lastCheckedAt && (
+          <button type="button" className={`fresh-pill fresh-${fresh.level}`} onClick={onOpenFreshness} aria-haspopup="dialog">
+            <span className="fresh-dot" aria-hidden="true" />
+            {fresh.label}
+          </button>
+        )}
       </div>
     </header>
   );
 }
 
-export function MobileNav({ route, navigate }: NavProps) {
+export function MobileNav({ route }: { route: RouteId }) {
   return (
     <nav className="mobile-nav" aria-label="Mobile primary">
       {NAV_ITEMS.map((item) => (
-        <a
-          key={item.id}
-          href={routeHref(item.id)}
-          aria-current={route === item.id ? "page" : undefined}
-          onClick={(event) => {
-            event.preventDefault();
-            navigate(item.id);
-          }}
-        >
+        <Link key={item.id} to={item.id} aria-current={route === item.id ? "page" : undefined}>
           <item.icon size={20} aria-hidden="true" />
           {item.label}
-        </a>
+        </Link>
       ))}
     </nav>
   );
